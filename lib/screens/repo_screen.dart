@@ -505,7 +505,7 @@ class BuildViewState extends State<BuildView> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(color: C.bg, borderRadius: BorderRadius.circular(14), border: Border.all(color: C.line)),
-                  child: Text(_excerpt(), maxLines: 14, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, style: mono(const Color(0xFFD4E8DC)).copyWith(fontSize: 12, height: 1.45)),
+                  child: Text(_excerpt(), maxLines: 14, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, style: mono(const Color(0xFFDCEBFF)).copyWith(fontSize: 12, height: 1.45)),
                 ),
               ],
               const SizedBox(height: 12),
@@ -643,7 +643,7 @@ class LogScreen extends StatelessWidget {
     if (l.contains('##[error]')) return C.bad;
     if (l.contains('##[warning]')) return C.gold;
     if (l.startsWith('##[group]') || RegExp(r'^\d{2}:\d{2}:\d{2} ##\[group\]').hasMatch(l)) return C.accent;
-    return const Color(0xFFD4E8DC);
+    return const Color(0xFFDCEBFF);
   }
 
   @override
