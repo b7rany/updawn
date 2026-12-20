@@ -94,10 +94,6 @@ class _HomeState extends State<HomeScreen> {
                   ],
                 ),
               ),
-              if (tab == 1) ...[
-                const SizedBox(height: 8),
-                const Credit(),
-              ],
             ],
           ),
         ),
@@ -226,7 +222,7 @@ class ProjectsViewState extends State<ProjectsView> {
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(color: priv ? C.line : const Color(0xFF1B3A2C), borderRadius: BorderRadius.circular(99)),
+              decoration: BoxDecoration(color: priv ? C.line : const Color(0xFF203D63), borderRadius: BorderRadius.circular(99)),
               child: Text(priv ? 'خاص' : 'عام', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: priv ? C.muted : C.gold)),
             ),
             const SizedBox(width: 6),
