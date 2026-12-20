@@ -17,6 +17,10 @@ class TmVipApp extends StatelessWidget {
         title: 'TM-VIP',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(0.92)),
+          child: child!,
+        ),
         locale: const Locale('ar'),
         supportedLocales: const [Locale('ar')],
         localizationsDelegates: const [
