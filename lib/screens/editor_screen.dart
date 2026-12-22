@@ -220,9 +220,9 @@ class _EditorState extends State<EditorScreen> {
                       children: [
                         Expanded(child: Btn('تحديد الكل', icon: Icons.select_all, height: 48, kind: 2, onTap: (err != null || loading) ? null : _selectAll)),
                         const SizedBox(width: 6),
-                        Expanded(child: Btn('قص', icon: Icons.content_cut, height: 48, kind: 2, onTap: (err != null || loading) ? null : _cut)),
-                        const SizedBox(width: 6),
                         Expanded(child: Btn('نسخ', icon: Icons.copy_outlined, height: 48, kind: 2, onTap: (err != null || loading) ? null : _copy)),
+                        const SizedBox(width: 6),
+                        Expanded(child: Btn('قص', icon: Icons.content_cut, height: 48, kind: 2, onTap: (err != null || loading) ? null : _cut)),
                       ],
                     ),
                     const SizedBox(height: 8),
