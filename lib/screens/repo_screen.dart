@@ -288,6 +288,8 @@ class BuildViewState extends State<BuildView> {
   String? failStep, log, err;
   DateTime? failFrom, failTo;
   bool loading = true;
+  bool _statsLoaded = false;
+  int totalSuccess = 0, totalFailure = 0, totalActive = 0, totalRuns = 0;
   Timer? _timer;
   int _emptyPolls = 0;
   String? dlMsg;
@@ -444,6 +446,23 @@ class BuildViewState extends State<BuildView> {
     if (!quiet) setState(() { loading = true; err = null; });
     try {
       runs = await app.gh!.runs(o, r);
+      if (!quiet || !_statsLoaded) {
+        final allRuns = await app.gh!.runsAll(o, r);
+        totalSuccess = 0;
+        totalFailure = 0;
+        totalActive = 0;
+        totalRuns = allRuns.length;
+        for (final item in allRuns) {
+          if (item['status'] != 'completed') {
+            totalActive++;
+          } else if (item['conclusion'] == 'success') {
+            totalSuccess++;
+          } else if (item['conclusion'] == 'failure') {
+            totalFailure++;
+          }
+        }
+        _statsLoaded = true;
+      }
       if (!quiet || sel >= runs!.length) sel = 0;
       await _loadRun();
     } catch (e) {
@@ -529,9 +548,9 @@ class BuildViewState extends State<BuildView> {
       ]);
     }
     final run = runs![sel] as Map;
-    final recentSuccess = runs!.where((x) => x['status'] == 'completed' && x['conclusion'] == 'success').length;
-    final recentFailure = runs!.where((x) => x['status'] == 'completed' && x['conclusion'] == 'failure').length;
-    final recentActive = runs!.where((x) => x['status'] != 'completed').length;
+    final recentSuccess = totalSuccess;
+    final recentFailure = totalFailure;
+    final recentActive = totalActive;
     final col = _statusColor(run);
     final created = DateTime.tryParse('${run['created_at']}');
     final allSteps = [for (final j in jobs) ...(j['steps'] as List? ?? [])];
@@ -601,7 +620,7 @@ class BuildViewState extends State<BuildView> {
             Expanded(child: _statBox('جارية', recentActive, C.gold, Icons.timelapse)),
           ]),
           const SizedBox(height: 5),
-          const Text('الإحصائيات لآخر 10 تشغيلات يعرضها GitHub.', style: TextStyle(fontSize: 11, color: C.dim)),
+          Text('الإجمالي: $totalRuns تشغيلة · جميع صفحات سجل GitHub', style: const TextStyle(fontSize: 11, color: C.dim)),
         ]),
       ),
       const SizedBox(height: 14),
