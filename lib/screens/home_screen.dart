@@ -128,9 +128,9 @@ class ProjectsViewState extends State<ProjectsView> {
         final owner = r['owner']['login'] as String;
         final name = r['name'] as String;
         try {
-          final recent = await app.gh!.runs(owner, name);
+          final allRuns = await app.gh!.runsAll(owner, name);
           var ok = 0, failed = 0, active = 0;
-          for (final run in recent) {
+          for (final run in allRuns) {
             if (run['status'] != 'completed') {
               active++;
             } else if (run['conclusion'] == 'success') {
@@ -139,7 +139,7 @@ class ProjectsViewState extends State<ProjectsView> {
               failed++;
             }
           }
-          runCounts['$owner/$name'] = {'success': ok, 'failure': failed, 'active': active, 'total': recent.length};
+          runCounts['$owner/$name'] = {'success': ok, 'failure': failed, 'active': active, 'total': allRuns.length};
         } catch (_) {
           runCounts['$owner/$name'] = {'success': 0, 'failure': 0, 'active': 0, 'total': -1};
         }
