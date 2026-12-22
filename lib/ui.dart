@@ -161,7 +161,7 @@ class Credit extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.text)),
           SizedBox(height: 3),
-          Text('الإصدار V1.0.0',
+          Text('الإصدار الأول',
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: C.ok)),
         ],
       );
