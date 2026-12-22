@@ -513,6 +513,9 @@ class BuildViewState extends State<BuildView> {
       ]);
     }
     final run = runs![sel] as Map;
+    final recentSuccess = runs!.where((x) => x['status'] == 'completed' && x['conclusion'] == 'success').length;
+    final recentFailure = runs!.where((x) => x['status'] == 'completed' && x['conclusion'] == 'failure').length;
+    final recentActive = runs!.where((x) => x['status'] != 'completed').length;
     final col = _statusColor(run);
     final created = DateTime.tryParse('${run['created_at']}');
     final allSteps = [for (final j in jobs) ...(j['steps'] as List? ?? [])];
@@ -572,6 +575,22 @@ class BuildViewState extends State<BuildView> {
       const SizedBox(height: 14),
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('إحصائيات التشغيلات', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: _statBox('ناجحة', recentSuccess, C.ok, Icons.check_circle_outline)),
+            const SizedBox(width: 7),
+            Expanded(child: _statBox('فاشلة', recentFailure, C.bad, Icons.error_outline)),
+            const SizedBox(width: 7),
+            Expanded(child: _statBox('جارية', recentActive, C.gold, Icons.timelapse)),
+          ]),
+          const SizedBox(height: 5),
+          const Text('الإحصائيات لآخر 10 تشغيلات يعرضها GitHub.', style: TextStyle(fontSize: 11, color: C.dim)),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      AppCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Text('خطوات البناء', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           if (allSteps.isEmpty) const Text('لا توجد خطوات بعد.', style: TextStyle(color: C.muted)),
@@ -607,6 +626,19 @@ class BuildViewState extends State<BuildView> {
         ]),
       ),
     ]),
+    );
+  }
+
+  Widget _statBox(String label, int value, Color color, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 5),
+      decoration: BoxDecoration(color: C.bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: C.line)),
+      child: Column(children: [
+        Icon(icon, color: color, size: 19),
+        const SizedBox(height: 4),
+        Text('$value', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color)),
+        Text(label, style: const TextStyle(fontSize: 11, color: C.muted)),
+      ]),
     );
   }
 
