@@ -115,6 +115,12 @@ class ProjectsViewState extends State<ProjectsView> {
   List<dynamic>? repos;
   String? err;
   bool loading = false;
+  final Map<String, Future<Map<String, int>>> _runCountRequests = {};
+
+  Future<Map<String, int>> _countsFor(dynamic repo) {
+    final key = '${repo['full_name'] ?? repo['name']}';
+    return _runCountRequests.putIfAbsent(key, () => app.gh!.runCounts('${repo['owner']['login']}', '${repo['name']}'));
+  }
 
   @override
   void initState() {
@@ -137,6 +143,7 @@ class ProjectsViewState extends State<ProjectsView> {
     if (mounted) setState(() => loading = true);
     try {
       final r = await app.gh!.repos();
+      _runCountRequests.clear();
       if (mounted) setState(() { repos = r; err = null; loading = false; });
     } catch (e) {
       if (mounted) setState(() { err = '$e'; loading = false; });
@@ -220,6 +227,26 @@ class ProjectsViewState extends State<ProjectsView> {
                 ],
               ),
             ),
+            FutureBuilder<Map<String, int>>(
+              future: _countsFor(r),
+              builder: (context, snapshot) {
+                final counts = snapshot.data;
+                if (counts == null) {
+                  return const SizedBox(width: 62, child: Center(
+                    child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))));
+                }
+                return Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.check_circle, color: C.ok, size: 17),
+                  const SizedBox(width: 3),
+                  Text('${counts['success']}', style: const TextStyle(color: C.ok, fontWeight: FontWeight.w800, fontSize: 13)),
+                  const SizedBox(width: 7),
+                  Icon(Icons.cancel, color: C.bad, size: 17),
+                  const SizedBox(width: 3),
+                  Text('${counts['failure']}', style: const TextStyle(color: C.bad, fontWeight: FontWeight.w800, fontSize: 13)),
+                ]);
+              },
+            ),
+            const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(color: priv ? C.line : const Color(0xFF203D63), borderRadius: BorderRadius.circular(99)),
@@ -387,8 +414,28 @@ class _MenuState extends State<MenuView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${app.user?['name'] ?? app.login}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                    Text('@${app.login}', textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 13, color: C.muted)),
+                    Row(children: [
+                      Container(width: 9, height: 9, decoration: BoxDecoration(
+                        color: app.connectionOnline ? C.ok : C.bad,
+                        shape: BoxShape.circle,
+                      )),
+                      const SizedBox(width: 7),
+                      Expanded(child: Text('${app.user?['name'] ?? app.login}', overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+                    ]),
+                    Text('@${app.login}',
+                        textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 13, color: C.muted)),
+                    const SizedBox(height: 3),
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Container(width: 8, height: 8, decoration: BoxDecoration(
+                        color: app.connectionOnline ? C.ok : C.bad,
+                        shape: BoxShape.circle,
+                      )),
+                      const SizedBox(width: 6),
+                      Text(app.connectionOnline ? 'متصل الآن' : 'غير متصل',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
+                              color: app.connectionOnline ? C.ok : C.bad)),
+                    ]),
                   ],
                 ),
               ),

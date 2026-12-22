@@ -157,8 +157,12 @@ class Credit extends StatelessWidget {
   Widget build(BuildContext context) => const Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('إعداد وبرمجة', style: TextStyle(fontSize: 12, color: C.muted)),
-          Text('ابو الدرغام', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: C.gold)),
+          Text('تصميم وبرمجة: ابو الدرغام البحراني',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.text)),
+          SizedBox(height: 3),
+          Text('الإصدار الأول',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: C.ok)),
         ],
       );
 }

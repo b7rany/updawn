@@ -207,6 +207,26 @@ class GitHub {
     return List<dynamic>.from(j['workflow_runs']);
   }
 
+  /// Counts completed successful and failed runs across GitHub's available run history.
+  Future<Map<String, int>> runCounts(String o, String r) async {
+    var success = 0;
+    var failure = 0;
+    var page = 1;
+    while (true) {
+      final j = await _req('GET', '/repos/$o/$r/actions/runs',
+          q: {'per_page': '100', 'page': '$page'});
+      final items = List<dynamic>.from(j['workflow_runs'] ?? const []);
+      for (final run in items) {
+        if (run['status'] != 'completed') continue;
+        if (run['conclusion'] == 'success') success++;
+        if (run['conclusion'] == 'failure') failure++;
+      }
+      if (items.length < 100) break;
+      page++;
+    }
+    return {'success': success, 'failure': failure};
+  }
+
   Future<List<dynamic>> jobs(String o, String r, int runId) async {
     final j = await _req('GET', '/repos/$o/$r/actions/runs/$runId/jobs');
     return List<dynamic>.from(j['jobs']);
