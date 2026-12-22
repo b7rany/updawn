@@ -342,27 +342,42 @@ class BuildViewState extends State<BuildView> {
         builder: (dialogContext) => AlertDialog(
           backgroundColor: C.card,
           title: const Text('اكتمل تنزيل التطبيق'),
-          content: Text('تم تنزيل $apkName. ماذا تريد أن تفعل؟'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, 'save'),
-              child: const Text('حفظ التطبيق'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, 'install'),
-              child: const Text('تثبيت التطبيق'),
-            ),
-          ],
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('تم تنزيل $apkName. اختر الإجراء المطلوب:'),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: () => Navigator.pop(dialogContext, 'save'),
+                icon: const Icon(Icons.save_alt),
+                label: const Text('حفظ التطبيق'),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: () => Navigator.pop(dialogContext, 'install'),
+                icon: const Icon(Icons.install_mobile),
+                label: const Text('تثبيت التطبيق'),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: () => Navigator.pop(dialogContext, 'both'),
+                icon: const Icon(Icons.save_as),
+                label: const Text('حفظ وتثبيت'),
+              ),
+            ],
+          ),
         ),
       );
-      if (choice == 'save') {
+      if (choice == 'save' || choice == 'both') {
         if (mounted) setState(() { dlMsg = 'جارٍ الحفظ في مجلد Download…'; dlProg = null; });
         await const MethodChannel('com.tmvip.tm_vip/downloads').invokeMethod<String>(
           'saveToDownloads',
           <String, Object>{'fileName': apkName, 'bytes': apkBytes},
         );
         if (mounted) snack(context, 'تم حفظ التطبيق في مجلد Download');
-      } else if (choice == 'install') {
+      }
+      if (choice == 'install' || choice == 'both') {
         final dir = await getTemporaryDirectory();
         final file = File('${dir.path}/$apkName');
         await file.writeAsBytes(apkBytes, flush: true);
