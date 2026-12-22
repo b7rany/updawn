@@ -284,6 +284,7 @@ class BuildViewState extends State<BuildView> {
   List<dynamic>? runs;
   List<dynamic> jobs = [];
   int sel = 0;
+  final Set<int> selectedRuns = <int>{};
   String? failStep, log, err;
   DateTime? failFrom, failTo;
   bool loading = true;
@@ -635,8 +636,31 @@ class BuildViewState extends State<BuildView> {
       const SizedBox(height: 14),
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('سجل التشغيلات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
+          Row(children: [
+            const Expanded(child: Text('سجل التشغيلات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            if (selectedRuns.isNotEmpty)
+              TextButton(
+                onPressed: () => setState(() => selectedRuns.clear()),
+                child: const Text('إلغاء التحديد'),
+              ),
+          ]),
+          if (selectedRuns.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text('تم تحديد ${selectedRuns.length} تشغيلة', style: const TextStyle(color: C.accent, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: Btn('تحديد الكل', icon: Icons.select_all, kind: 2, onTap: () {
+                setState(() => selectedRuns.addAll(runs!.map((x) => x['id'] as int)));
+              })),
+              const SizedBox(width: 8),
+              Expanded(child: Btn('حذف المحدد (${selectedRuns.length})', icon: Icons.delete_outline, kind: 3, onTap: _deleteSelectedRuns)),
+            ]),
+          ] else
+            const Padding(
+              padding: EdgeInsets.only(top: 5, bottom: 8),
+              child: Text('اضغط مطولاً على أي تشغيلة لتحديد عدة تشغيلات وحذفها دفعة واحدة.', style: TextStyle(fontSize: 12, color: C.muted)),
+            ),
+          const SizedBox(height: 6),
           for (var i = 0; i < runs!.length; i++) _runTile(i),
         ]),
       ),
@@ -682,31 +706,83 @@ class BuildViewState extends State<BuildView> {
     );
   }
 
+  Future<void> _deleteSelectedRuns() async {
+    final ids = selectedRuns.toList();
+    if (ids.isEmpty) return;
+    final ok = await confirm(
+      context,
+      'حذف التشغيلات المحددة',
+      'سيتم حذف ${ids.length} تشغيلة من سجل GitHub نهائياً. لن تُحذف ملفات المستودع. هل تريد المتابعة؟',
+    );
+    if (!ok) return;
+    setState(() => loading = true);
+    var deleted = 0;
+    final failed = <int>[];
+    for (final id in ids) {
+      try {
+        await app.gh!.deleteRun(o, r, id);
+        deleted++;
+      } catch (_) {
+        failed.add(id);
+      }
+    }
+    selectedRuns.clear();
+    if (!mounted) return;
+    await _load();
+    if (!mounted) return;
+    snack(context, failed.isEmpty
+        ? 'تم حذف $deleted تشغيلة'
+        : 'حُذف $deleted وتعذر حذف ${failed.length}. تحقق من صلاحيات GitHub');
+  }
+
   Widget _runTile(int i) {
     final run = runs![i] as Map;
     final t = DateTime.tryParse('${run['created_at']}');
+    final id = run['id'] as int;
+    final chosen = selectedRuns.contains(id);
     final on = i == sel;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
+        onLongPress: () => setState(() {
+          if (chosen) {
+            selectedRuns.remove(id);
+          } else {
+            selectedRuns.add(id);
+          }
+        }),
         onTap: () async {
+          if (selectedRuns.isNotEmpty) {
+            setState(() {
+              if (chosen) {
+                selectedRuns.remove(id);
+              } else {
+                selectedRuns.add(id);
+              }
+            });
+            return;
+          }
           setState(() { sel = i; loading = true; });
           try { await _loadRun(); } catch (_) {}
           if (mounted) setState(() => loading = false);
         },
         child: Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: on ? C.tile : Colors.transparent, borderRadius: BorderRadius.circular(14), border: Border.all(color: on ? C.accent : C.line)),
+          decoration: BoxDecoration(color: chosen ? C.tile : (on ? C.tile : Colors.transparent), borderRadius: BorderRadius.circular(14), border: Border.all(color: chosen ? C.bad : (on ? C.accent : C.line))),
           child: Row(children: [
-            Icon(run['conclusion'] == 'success' ? Icons.check_circle : (run['status'] != 'completed' ? Icons.timelapse : Icons.error_outline), color: _statusColor(run), size: 22),
+            if (selectedRuns.isNotEmpty)
+              Icon(chosen ? Icons.check_circle : Icons.radio_button_unchecked, color: chosen ? C.bad : C.muted, size: 23)
+            else
+              Icon(run['conclusion'] == 'success' ? Icons.check_circle : (run['status'] != 'completed' ? Icons.timelapse : Icons.error_outline), color: _statusColor(run), size: 22),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${('${run['head_sha']}').substring(0, 7)} · ${_statusText(run)}', textDirection: TextDirection.ltr, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: on ? C.accent : C.text)),
+                Text('${('${run['head_sha']}').substring(0, 7)} · ${_statusText(run)}', textDirection: TextDirection.ltr, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: chosen ? C.bad : (on ? C.accent : C.text))),
                 Text(t == null ? '' : ago(t.toLocal()), style: const TextStyle(fontSize: 13, color: C.muted)),
               ]),
             ),
+            if (chosen) const Icon(Icons.delete_outline, color: C.bad, size: 19),
           ]),
         ),
       ),
