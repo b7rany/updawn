@@ -125,7 +125,7 @@ class _EditorState extends State<EditorScreen> {
 
   void _cancelSelection() {
     final offset = ctrl.selection.isValid ? ctrl.selection.extentOffset : ctrl.text.length;
-    ctrl.selection = TextSelection.collapsed(offset: offset.clamp(0, ctrl.text.length));
+    ctrl.selection = TextSelection.collapsed(offset: offset.clamp(0, ctrl.text.length).toInt());
     focus.requestFocus();
   }
 
