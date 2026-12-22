@@ -202,9 +202,27 @@ class GitHub {
   }
 
   // ---------- البناء (GitHub Actions) ----------
+  /// آخر 10 تشغيلات لعرض سجل التشغيلات دون تحميل التاريخ كاملًا.
   Future<List<dynamic>> runs(String o, String r) async {
     final j = await _req('GET', '/repos/$o/$r/actions/runs', q: {'per_page': '10'});
     return List<dynamic>.from(j['workflow_runs']);
+  }
+
+  /// جميع تشغيلات المستودع عبر صفحات GitHub API؛ تُستخدم للإحصائيات الإجمالية الحقيقية.
+  Future<List<dynamic>> runsAll(String o, String r) async {
+    final all = <dynamic>[];
+    var page = 1;
+    var total = 0;
+    do {
+      final j = await _req('GET', '/repos/$o/$r/actions/runs',
+          q: {'per_page': '100', 'page': '$page'});
+      final batch = List<dynamic>.from(j['workflow_runs'] ?? const []);
+      total = (j['total_count'] as num?)?.toInt() ?? all.length + batch.length;
+      all.addAll(batch);
+      if (batch.isEmpty || all.length >= total) break;
+      page++;
+    } while (true);
+    return all;
   }
 
   Future<List<dynamic>> jobs(String o, String r, int runId) async {
