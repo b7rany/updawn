@@ -334,17 +334,42 @@ class BuildViewState extends State<BuildView> {
       if (apks.isEmpty) throw 'الملف الناتج لا يحتوي على APK.';
       final apkName = apks.first.name.split('/').last;
       final apkBytes = Uint8List.fromList(apks.first.content as List<int>);
-      if (mounted) setState(() { dlMsg = 'جارٍ الحفظ في مجلد Download…'; dlProg = null; });
-      await const MethodChannel('com.tmvip.tm_vip/downloads').invokeMethod<String>(
-        'saveToDownloads',
-        <String, Object>{'fileName': apkName, 'bytes': apkBytes},
+      if (!mounted) return;
+      setState(() { dlMsg = null; dlProg = null; });
+      final choice = await showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: C.card,
+          title: const Text('اكتمل تنزيل التطبيق'),
+          content: Text('تم تنزيل $apkName. ماذا تريد أن تفعل؟'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, 'save'),
+              child: const Text('حفظ التطبيق'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, 'install'),
+              child: const Text('تثبيت التطبيق'),
+            ),
+          ],
+        ),
       );
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/$apkName');
-      await file.writeAsBytes(apkBytes, flush: true);
-      if (mounted) setState(() { dlMsg = 'تم الحفظ في Download · جارٍ فتح المثبّت…'; dlProg = null; });
-      final res = await OpenFilex.open(file.path, type: 'application/vnd.android.package-archive');
-      if (res.type != ResultType.done && mounted) snack(context, res.message);
+      if (choice == 'save') {
+        if (mounted) setState(() { dlMsg = 'جارٍ الحفظ في مجلد Download…'; dlProg = null; });
+        await const MethodChannel('com.tmvip.tm_vip/downloads').invokeMethod<String>(
+          'saveToDownloads',
+          <String, Object>{'fileName': apkName, 'bytes': apkBytes},
+        );
+        if (mounted) snack(context, 'تم حفظ التطبيق في مجلد Download');
+      } else if (choice == 'install') {
+        final dir = await getTemporaryDirectory();
+        final file = File('${dir.path}/$apkName');
+        await file.writeAsBytes(apkBytes, flush: true);
+        if (mounted) setState(() { dlMsg = 'جارٍ فتح المثبّت…'; dlProg = null; });
+        final res = await OpenFilex.open(file.path, type: 'application/vnd.android.package-archive');
+        if (res.type != ResultType.done && mounted) snack(context, res.message);
+      }
     } catch (e) {
       if (mounted) snack(context, '$e');
     }
