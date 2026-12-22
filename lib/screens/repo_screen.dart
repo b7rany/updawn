@@ -310,7 +310,10 @@ class BuildViewState extends State<BuildView> {
     super.dispose();
   }
 
-  void refresh() => _load(quiet: true);
+  void refresh() {
+    _statsLoaded = false;
+    _load(quiet: true);
+  }
 
   void _schedule() {
     if (runs == null) return;
@@ -557,7 +560,10 @@ class BuildViewState extends State<BuildView> {
     final success = run['status'] == 'completed' && run['conclusion'] == 'success';
     return RefreshIndicator(
       color: C.accent,
-      onRefresh: () => _load(quiet: true),
+      onRefresh: () async {
+        _statsLoaded = false;
+        await _load(quiet: true);
+      },
       child: ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
