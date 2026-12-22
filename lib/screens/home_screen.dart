@@ -253,16 +253,6 @@ class ProjectsViewState extends State<ProjectsView> {
                       Flexible(
                         child: Text(r['name'], textDirection: TextDirection.ltr, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                       ),
-                      const SizedBox(width: 10),
-                      Builder(builder: (_) {
-                        final c = runCounts['${r['owner']['login']}/${r['name']}'];
-                        if (c == null || c['total'] == -1) return const SizedBox.shrink();
-                        return Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text('✓ ${c['success']}', style: const TextStyle(fontSize: 13, color: C.ok, fontWeight: FontWeight.w800)),
-                          const SizedBox(width: 9),
-                          Text('✕ ${c['failure']}', style: const TextStyle(fontSize: 13, color: C.bad, fontWeight: FontWeight.w800)),
-                        ]);
-                      }),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -270,11 +260,28 @@ class ProjectsViewState extends State<ProjectsView> {
                 ],
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(color: priv ? C.line : const Color(0xFF203D63), borderRadius: BorderRadius.circular(99)),
-              child: Text(priv ? 'خاص' : 'عام', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: priv ? C.muted : C.gold)),
-            ),
+            Builder(builder: (_) {
+              final c = runCounts['${r['owner']['login']}/${r['name']}'];
+              return Row(mainAxisSize: MainAxisSize.min, children: [
+                if (c != null && c['total'] >= 0) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+                    decoration: BoxDecoration(color: C.bg, borderRadius: BorderRadius.circular(10), border: Border.all(color: C.line)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text('✓ ${c['success']}', style: const TextStyle(fontSize: 11, color: C.ok, fontWeight: FontWeight.w800)),
+                      const SizedBox(width: 6),
+                      Text('✕ ${c['failure']}', style: const TextStyle(fontSize: 11, color: C.bad, fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(color: priv ? C.line : const Color(0xFF203D63), borderRadius: BorderRadius.circular(99)),
+                  child: Text(priv ? 'خاص' : 'عام', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: priv ? C.muted : C.gold)),
+                ),
+              ]);
+            }),
             const SizedBox(width: 6),
             const Icon(Icons.chevron_left, color: C.dim),
           ],
