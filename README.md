@@ -16,7 +16,7 @@
 3. نزّل `TM-VIP-apk` من نتيجة التشغيل وثبّت الملف `app-release.apk`.
 
 ## تسجيل الدخول
-- **GitHub Device Flow:** دخول رسمي عبر GitHub باستخدام OAuth Device Flow؛ يلزم إنشاء OAuth App وتفعيل Device Flow ثم إضافة `GH_CLIENT_ID` ضمن Settings → Secrets and variables → Actions → Variables.
+- **GitHub Device Flow:** دخول رسمي عبر GitHub باستخدام OAuth Device Flow؛ يلزم إنشاء OAuth App وتفعيل Device Flow ثم إضافة `GH_CLIENT_ID` ضمن Settings → Secrets and variables → Actions → Variables. يُمرَّر المتغير تلقائياً عند بناء APK.
 - **بالتوكن (بديل):** أنشئ Personal Access Token بصلاحيتي `repo` و`workflow` وألصقه في التطبيق.
   صلاحية `workflow` لازمة لرفع ملفات `.github/workflows`.
 - **بحساب GitHub (Device Flow):** أنشئ OAuth App في إعدادات GitHub وفعّل *Device Flow*،
