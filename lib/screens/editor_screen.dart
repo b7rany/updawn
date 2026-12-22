@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -69,6 +70,63 @@ class _EditorState extends State<EditorScreen> {
       if (mounted) snack(context, 'تعذّر الحفظ: $e');
     }
     if (mounted) setState(() => saving = false);
+  }
+
+  bool get _hasSelection => ctrl.selection.isValid && !ctrl.selection.isCollapsed;
+
+  void _selectAll() {
+    focus.requestFocus();
+    ctrl.selection = TextSelection(baseOffset: 0, extentOffset: ctrl.text.length);
+  }
+
+  Future<void> _copy() async {
+    if (!_hasSelection) {
+      snack(context, 'حدد النص أولاً');
+      return;
+    }
+    final selection = ctrl.selection;
+    await Clipboard.setData(ClipboardData(text: ctrl.text.substring(selection.start, selection.end)));
+    if (mounted) snack(context, 'تم النسخ');
+  }
+
+  Future<void> _cut() async {
+    if (!_hasSelection) {
+      snack(context, 'حدد النص أولاً');
+      return;
+    }
+    final selection = ctrl.selection;
+    final text = ctrl.text;
+    await Clipboard.setData(ClipboardData(text: text.substring(selection.start, selection.end)));
+    ctrl.value = TextEditingValue(
+      text: text.replaceRange(selection.start, selection.end, ''),
+      selection: TextSelection.collapsed(offset: selection.start),
+    );
+    focus.requestFocus();
+    if (mounted) snack(context, 'تم القص');
+  }
+
+  Future<void> _paste() async {
+    final data = await Clipboard.getData('text/plain');
+    final pasted = data?.text;
+    if (pasted == null || pasted.isEmpty) {
+      if (mounted) snack(context, 'الحافظة فارغة');
+      return;
+    }
+    final selection = ctrl.selection.isValid
+        ? ctrl.selection
+        : TextSelection.collapsed(offset: ctrl.text.length);
+    final updated = ctrl.text.replaceRange(selection.start, selection.end, pasted);
+    ctrl.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: selection.start + pasted.length),
+    );
+    focus.requestFocus();
+  }
+
+  void _cancelSelection() {
+    final offset = ctrl.selection.isValid ? ctrl.selection.extentOffset : ctrl.text.length;
+    ctrl.selection = TextSelection.collapsed(offset: offset.clamp(0, ctrl.text.length));
+    focus.requestFocus();
   }
 
   Future<void> _find() async {
@@ -153,11 +211,31 @@ class _EditorState extends State<EditorScreen> {
                             ),
                 ),
               ),
-              const SizedBox(height: 14),
-              Center(
-                child: SizedBox(
-                  width: 200,
-                  child: Btn(saving ? 'جارٍ الحفظ…' : 'حفظ', icon: Icons.save_outlined, kind: 1, height: 56, onTap: (saving || err != null || loading) ? null : _save),
+              const SizedBox(height: 12),
+              Directionality(
+                textDirection: TextDirection.rtl,
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Btn('تحديد الكل', icon: Icons.select_all, height: 48, kind: 2, onTap: (err != null || loading) ? null : _selectAll)),
+                        const SizedBox(width: 6),
+                        Expanded(child: Btn('قص', icon: Icons.content_cut, height: 48, kind: 2, onTap: (err != null || loading) ? null : _cut)),
+                        const SizedBox(width: 6),
+                        Expanded(child: Btn('نسخ', icon: Icons.copy_outlined, height: 48, kind: 2, onTap: (err != null || loading) ? null : _copy)),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(child: Btn(saving ? 'جارٍ الحفظ…' : 'حفظ', icon: Icons.save_outlined, height: 48, kind: 1, onTap: (saving || err != null || loading) ? null : _save)),
+                        const SizedBox(width: 6),
+                        Expanded(child: Btn('لصق', icon: Icons.content_paste, height: 48, kind: 2, onTap: (err != null || loading) ? null : _paste)),
+                        const SizedBox(width: 6),
+                        Expanded(child: Btn('إلغاء', icon: Icons.cancel_outlined, height: 48, kind: 2, onTap: (err != null || loading) ? null : _cancelSelection)),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
