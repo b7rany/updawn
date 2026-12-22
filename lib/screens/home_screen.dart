@@ -263,7 +263,7 @@ class ProjectsViewState extends State<ProjectsView> {
             Builder(builder: (_) {
               final c = runCounts['${r['owner']['login']}/${r['name']}'];
               return Row(mainAxisSize: MainAxisSize.min, children: [
-                if (c != null && c['total'] >= 0) ...[
+                if (c != null && (c['total'] ?? -1) >= 0) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
                     decoration: BoxDecoration(color: C.bg, borderRadius: BorderRadius.circular(10), border: Border.all(color: C.line)),
