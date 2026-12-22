@@ -113,8 +113,41 @@ class ProjectsView extends StatefulWidget {
 
 class ProjectsViewState extends State<ProjectsView> {
   List<dynamic>? repos;
+  final Map<String, Map<String, int>> runCounts = {};
   String? err;
   bool loading = false;
+
+  Future<void> _loadRunCounts(List<dynamic> items) async {
+    runCounts.clear();
+    var next = 0;
+    Future<void> worker() async {
+      while (true) {
+        final i = next++;
+        if (i >= items.length) return;
+        final r = items[i];
+        final owner = r['owner']['login'] as String;
+        final name = r['name'] as String;
+        try {
+          final recent = await app.gh!.runs(owner, name);
+          var ok = 0, failed = 0, active = 0;
+          for (final run in recent) {
+            if (run['status'] != 'completed') {
+              active++;
+            } else if (run['conclusion'] == 'success') {
+              ok++;
+            } else if (run['conclusion'] == 'failure') {
+              failed++;
+            }
+          }
+          runCounts['$owner/$name'] = {'success': ok, 'failure': failed, 'active': active, 'total': recent.length};
+        } catch (_) {
+          runCounts['$owner/$name'] = {'success': 0, 'failure': 0, 'active': 0, 'total': -1};
+        }
+        if (mounted) setState(() {});
+      }
+    }
+    await Future.wait(List.generate(4, (_) => worker()));
+  }
 
   @override
   void initState() {
@@ -137,7 +170,8 @@ class ProjectsViewState extends State<ProjectsView> {
     if (mounted) setState(() => loading = true);
     try {
       final r = await app.gh!.repos();
-      if (mounted) setState(() { repos = r; err = null; loading = false; });
+      if (mounted) setState(() { repos = r; err = null; loading = false; runCounts.clear(); });
+      await _loadRunCounts(r);
     } catch (e) {
       if (mounted) setState(() { err = '$e'; loading = false; });
     }
@@ -202,7 +236,7 @@ class ProjectsViewState extends State<ProjectsView> {
       borderRadius: BorderRadius.circular(18),
       onTap: () => widget.onOpen(r['owner']['login'], r['name'], r['default_branch'], r['html_url']),
       child: Container(
-        height: 88,
+        height: 112,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: C.line)),
         child: Row(
@@ -216,7 +250,19 @@ class ProjectsViewState extends State<ProjectsView> {
                 children: [
                   Text(r['name'], textDirection: TextDirection.ltr, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
-                  Text(upd == null ? '' : ago(upd.toLocal()), style: const TextStyle(fontSize: 13, color: C.muted)),
+                  Text(upd == null ? '' : ago(upd.toLocal()), style: const TextStyle(fontSize: 12, color: C.muted)),
+                  const SizedBox(height: 5),
+                  Builder(builder: (_) {
+                    final c = runCounts['${r['owner']['login']}/${r['name']}'];
+                    if (c == null) return const Text('جاري تحميل الإحصائيات…', style: TextStyle(fontSize: 11, color: C.dim));
+                    if (c['total'] == -1) return const Text('تعذّر جلب الإحصائيات', style: TextStyle(fontSize: 11, color: C.dim));
+                    return Wrap(spacing: 8, children: [
+                      Text('✓ ${c['success']}', style: const TextStyle(fontSize: 11, color: C.ok, fontWeight: FontWeight.w700)),
+                      Text('✕ ${c['failure']}', style: const TextStyle(fontSize: 11, color: C.bad, fontWeight: FontWeight.w700)),
+                      Text('◷ ${c['active']}', style: const TextStyle(fontSize: 11, color: C.gold, fontWeight: FontWeight.w700)),
+                      Text('آخر ${c['total']}', style: const TextStyle(fontSize: 10, color: C.dim)),
+                    ]);
+                  }),
                 ],
               ),
             ),
