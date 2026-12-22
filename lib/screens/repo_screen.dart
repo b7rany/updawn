@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'dart:io' show File;
 import 'dart:math' as math;
 import 'package:archive/archive.dart' show ZipDecoder;
@@ -331,10 +332,17 @@ class BuildViewState extends State<BuildView> {
       });
       final apks = ZipDecoder().decodeBytes(bytes).files.where((f) => f.isFile && f.name.toLowerCase().endsWith('.apk')).toList();
       if (apks.isEmpty) throw 'الملف الناتج لا يحتوي على APK.';
+      final apkName = apks.first.name.split('/').last;
+      final apkBytes = Uint8List.fromList(apks.first.content as List<int>);
+      if (mounted) setState(() { dlMsg = 'جارٍ الحفظ في مجلد Download…'; dlProg = null; });
+      await const MethodChannel('com.tmvip.tm_vip/downloads').invokeMethod<String>(
+        'saveToDownloads',
+        <String, Object>{'fileName': apkName, 'bytes': apkBytes},
+      );
       final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/${apks.first.name.split('/').last}');
-      await file.writeAsBytes(apks.first.content as List<int>);
-      if (mounted) setState(() { dlMsg = 'جارٍ فتح المثبّت…'; dlProg = null; });
+      final file = File('${dir.path}/$apkName');
+      await file.writeAsBytes(apkBytes, flush: true);
+      if (mounted) setState(() { dlMsg = 'تم الحفظ في Download · جارٍ فتح المثبّت…'; dlProg = null; });
       final res = await OpenFilex.open(file.path, type: 'application/vnd.android.package-archive');
       if (res.type != ResultType.done && mounted) snack(context, res.message);
     } catch (e) {
