@@ -248,21 +248,25 @@ class ProjectsViewState extends State<ProjectsView> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(r['name'], textDirection: TextDirection.ltr, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(r['name'], textDirection: TextDirection.ltr, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      ),
+                      const SizedBox(width: 10),
+                      Builder(builder: (_) {
+                        final c = runCounts['${r['owner']['login']}/${r['name']}'];
+                        if (c == null || c['total'] == -1) return const SizedBox.shrink();
+                        return Row(mainAxisSize: MainAxisSize.min, children: [
+                          Text('✓ ${c['success']}', style: const TextStyle(fontSize: 13, color: C.ok, fontWeight: FontWeight.w800)),
+                          const SizedBox(width: 9),
+                          Text('✕ ${c['failure']}', style: const TextStyle(fontSize: 13, color: C.bad, fontWeight: FontWeight.w800)),
+                        ]);
+                      }),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
                   Text(upd == null ? '' : ago(upd.toLocal()), style: const TextStyle(fontSize: 12, color: C.muted)),
-                  const SizedBox(height: 5),
-                  Builder(builder: (_) {
-                    final c = runCounts['${r['owner']['login']}/${r['name']}'];
-                    if (c == null) return const Text('جاري تحميل الإحصائيات…', style: TextStyle(fontSize: 11, color: C.dim));
-                    if (c['total'] == -1) return const Text('تعذّر جلب الإحصائيات', style: TextStyle(fontSize: 11, color: C.dim));
-                    return Wrap(spacing: 8, children: [
-                      Text('✓ ${c['success']}', style: const TextStyle(fontSize: 11, color: C.ok, fontWeight: FontWeight.w700)),
-                      Text('✕ ${c['failure']}', style: const TextStyle(fontSize: 11, color: C.bad, fontWeight: FontWeight.w700)),
-                      Text('◷ ${c['active']}', style: const TextStyle(fontSize: 11, color: C.gold, fontWeight: FontWeight.w700)),
-                      Text('آخر ${c['total']}', style: const TextStyle(fontSize: 10, color: C.dim)),
-                    ]);
-                  }),
                 ],
               ),
             ),
