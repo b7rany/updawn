@@ -225,17 +225,17 @@ class ProjectsViewState extends State<ProjectsView> {
               builder: (context, snapshot) {
                 final counts = snapshot.data;
                 if (counts == null) {
-                  return const SizedBox(width: 62, child: Center(
+                  return const SizedBox(width: 72, child: Center(
                     child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))));
                 }
                 return Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.check_circle, color: C.ok, size: 17),
+                  Icon(Icons.check_circle, color: C.ok, size: 19),
                   const SizedBox(width: 3),
-                  Text('${counts['success']}', style: const TextStyle(color: C.ok, fontWeight: FontWeight.w800, fontSize: 13)),
+                  Text('${counts['success']}', style: const TextStyle(color: C.ok, fontWeight: FontWeight.w900, fontSize: 18)),
                   const SizedBox(width: 7),
-                  Icon(Icons.cancel, color: C.bad, size: 17),
+                  Icon(Icons.cancel, color: C.bad, size: 19),
                   const SizedBox(width: 3),
-                  Text('${counts['failure']}', style: const TextStyle(color: C.bad, fontWeight: FontWeight.w800, fontSize: 13)),
+                  Text('${counts['failure']}', style: const TextStyle(color: C.bad, fontWeight: FontWeight.w900, fontSize: 18)),
                 ]);
               },
             ),
