@@ -290,6 +290,7 @@ class BuildViewState extends State<BuildView> {
   int _emptyPolls = 0;
   String? dlMsg;
   double? dlProg;
+  bool deletingRuns = false;
 
   String get o => widget.owner;
   String get r => widget.repo;
@@ -449,6 +450,28 @@ class BuildViewState extends State<BuildView> {
     }
   }
 
+  Future<void> _deleteAllRuns() async {
+    final ok = await confirm(
+      context,
+      'حذف سجل التشغيلات بالكامل',
+      'سيتم حذف جميع تشغيلات البناء من سجل GitHub، وليس من التطبيق فقط. لا يمكن التراجع عن هذا الإجراء.',
+    );
+    if (!ok || !mounted) return;
+    setState(() => deletingRuns = true);
+    try {
+      final count = await app.gh!.deleteAllRuns(o, r);
+      if (mounted) snack(context, 'تم حذف $count من التشغيلات');
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        snack(context, 'تعذّر إكمال حذف جميع التشغيلات: $e');
+        await _load();
+      }
+    } finally {
+      if (mounted) setState(() => deletingRuns = false);
+    }
+  }
+
   Future<void> _act(Future<void> Function() f, String ok, {bool reload = true}) async {
     try {
       await f();
@@ -589,7 +612,18 @@ class BuildViewState extends State<BuildView> {
       const SizedBox(height: 14),
       AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('سجل التشغيلات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Row(
+            children: [
+              const Expanded(child: Text('سجل التشغيلات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+              TextButton.icon(
+                onPressed: deletingRuns ? null : _deleteAllRuns,
+                icon: deletingRuns
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.delete_sweep_outlined, color: C.bad, size: 19),
+                label: Text(deletingRuns ? 'جارٍ الحذف…' : 'حذف الكل', style: const TextStyle(color: C.bad, fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
           const SizedBox(height: 10),
           for (var i = 0; i < runs!.length; i++) _runTile(i),
         ]),
