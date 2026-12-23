@@ -290,7 +290,7 @@ class BuildViewState extends State<BuildView> {
   int _emptyPolls = 0;
   String? dlMsg;
   double? dlProg;
-  bool deletingRuns = false;
+  final Set<int> selectedRunIds = <int>{};
 
   String get o => widget.owner;
   String get r => widget.repo;
@@ -450,25 +450,43 @@ class BuildViewState extends State<BuildView> {
     }
   }
 
-  Future<void> _deleteAllRuns() async {
+  void _toggleRunSelection(int runId) {
+    setState(() {
+      if (selectedRunIds.contains(runId)) {
+        selectedRunIds.remove(runId);
+      } else {
+        selectedRunIds.add(runId);
+      }
+    });
+  }
+
+  Future<void> _deleteSelectedRuns() async {
+    final ids = selectedRunIds.toList();
+    if (ids.isEmpty) return;
     final ok = await confirm(
       context,
-      'حذف سجل التشغيلات بالكامل',
-      'سيتم حذف جميع تشغيلات البناء من سجل GitHub، وليس من التطبيق فقط. لا يمكن التراجع عن هذا الإجراء.',
+      'حذف التشغيلات المحددة',
+      'سيتم حذف ${ids.length} تشغيلات محددة من سجل GitHub. لا يمكن التراجع عن هذا الإجراء.',
     );
     if (!ok || !mounted) return;
     setState(() => deletingRuns = true);
+    var deleted = 0;
     try {
-      final count = await app.gh!.deleteAllRuns(o, r);
-      if (mounted) snack(context, 'تم حذف $count من التشغيلات');
-      await _load();
+      for (final id in ids) {
+        await app.gh!.deleteRun(o, r, id);
+        deleted++;
+      }
+      if (mounted) snack(context, 'تم حذف $deleted من التشغيلات المحددة');
     } catch (e) {
+      if (mounted) snack(context, 'تم حذف $deleted، وتعذّر حذف البقية: $e');
+    } finally {
       if (mounted) {
-        snack(context, 'تعذّر إكمال حذف جميع التشغيلات: $e');
+        setState(() {
+          deletingRuns = false;
+          selectedRunIds.clear();
+        });
         await _load();
       }
-    } finally {
-      if (mounted) setState(() => deletingRuns = false);
     }
   }
 
@@ -614,14 +632,25 @@ class BuildViewState extends State<BuildView> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(
             children: [
-              const Expanded(child: Text('سجل التشغيلات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-              TextButton.icon(
-                onPressed: deletingRuns ? null : _deleteAllRuns,
-                icon: deletingRuns
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.delete_sweep_outlined, color: C.bad, size: 19),
-                label: Text(deletingRuns ? 'جارٍ الحذف…' : 'حذف الكل', style: const TextStyle(color: C.bad, fontWeight: FontWeight.w700)),
+              const Expanded(
+                child: Text(
+                  selectedRunIds.isEmpty ? 'سجل التشغيلات' : 'تم تحديد ${selectedRunIds.length}',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                ),
               ),
+              if (selectedRunIds.isNotEmpty) ...[
+                TextButton(
+                  onPressed: deletingRuns ? null : () => setState(() => selectedRunIds.clear()),
+                  child: const Text('إلغاء', style: TextStyle(color: C.muted, fontWeight: FontWeight.w700)),
+                ),
+                TextButton.icon(
+                  onPressed: deletingRuns ? null : _deleteSelectedRuns,
+                  icon: deletingRuns
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.delete_outline, color: C.bad, size: 19),
+                  label: Text(deletingRuns ? 'جارٍ الحذف…' : 'حذف المحدد', style: const TextStyle(color: C.bad, fontWeight: FontWeight.w700)),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 10),
@@ -661,20 +690,35 @@ class BuildViewState extends State<BuildView> {
     final run = runs![i] as Map;
     final t = DateTime.tryParse('${run['created_at']}');
     final on = i == sel;
+    final runId = (run['id'] as num).toInt();
+    final selected = selectedRunIds.contains(runId);
+    final selectionMode = selectedRunIds.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
+        onLongPress: deletingRuns ? null : () => _toggleRunSelection(runId),
         onTap: () async {
+          if (selectionMode) {
+            if (!deletingRuns) _toggleRunSelection(runId);
+            return;
+          }
           setState(() { sel = i; loading = true; });
           try { await _loadRun(); } catch (_) {}
           if (mounted) setState(() => loading = false);
         },
         child: Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: on ? C.tile : Colors.transparent, borderRadius: BorderRadius.circular(14), border: Border.all(color: on ? C.accent : C.line)),
+          decoration: BoxDecoration(
+            color: selected ? C.tile : (on ? C.tile : Colors.transparent),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: selected ? C.bad : (on ? C.accent : C.line), width: selected ? 1.8 : 1),
+          ),
           child: Row(children: [
-            Icon(run['conclusion'] == 'success' ? Icons.check_circle : (run['status'] != 'completed' ? Icons.timelapse : Icons.error_outline), color: _statusColor(run), size: 22),
+            if (selectionMode)
+              Icon(selected ? Icons.check_circle : Icons.radio_button_unchecked, color: selected ? C.bad : C.dim, size: 23)
+            else
+              Icon(run['conclusion'] == 'success' ? Icons.check_circle : (run['status'] != 'completed' ? Icons.timelapse : Icons.error_outline), color: _statusColor(run), size: 22),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
