@@ -253,6 +253,28 @@ class GitHub {
     return List<dynamic>.from(j['artifacts']);
   }
 
+  /// رابط APK العام المنشور كأصل في GitHub Release الخاص بتشغيلة البناء.
+  Future<String> releaseApkUrl(String o, String r, int runNumber) async {
+    final tag = 'build-$runNumber';
+    final release = Map<String, dynamic>.from(await _req(
+      'GET',
+      '/repos/$o/$r/releases/tags/${Uri.encodeComponent(tag)}',
+    ));
+    final assets = List<dynamic>.from(release['assets'] ?? const []);
+    Map<String, dynamic>? apk;
+    for (final item in assets) {
+      if (item is Map && item['name'] == 'app-release.apk') {
+        apk = Map<String, dynamic>.from(item);
+        break;
+      }
+    }
+    final url = apk?['browser_download_url'] as String?;
+    if (url == null || url.isEmpty) {
+      throw GhError('لم يُنشر ملف APK كرابط عام لهذه التشغيلة بعد.');
+    }
+    return url;
+  }
+
   /// ينزّل ملف artifact (ZIP) مع تتبّع التقدّم.
   Future<Uint8List> downloadArtifact(String o, String r, int id, {void Function(int got, int? total)? onProgress}) async {
     final req = http.Request('GET', Uri.parse('$_api/repos/$o/$r/actions/artifacts/$id/zip'))
