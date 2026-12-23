@@ -633,7 +633,7 @@ class BuildViewState extends State<BuildView> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   selectedRunIds.isEmpty ? 'سجل التشغيلات' : 'تم تحديد ${selectedRunIds.length}',
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
