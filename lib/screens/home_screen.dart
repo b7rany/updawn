@@ -170,13 +170,6 @@ class ProjectsViewState extends State<ProjectsView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            const Expanded(child: Text('مشاريعي', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
-            SizedBox(width: 150, child: Btn('مشروع جديد', icon: Icons.add, kind: 1, height: 44, onTap: widget.onGoMenu)),
-          ],
-        ),
-        const SizedBox(height: 12),
         Expanded(
           child: err != null
               ? Center(child: AppCard(child: Column(mainAxisSize: MainAxisSize.min, children: [
