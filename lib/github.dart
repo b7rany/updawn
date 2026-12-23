@@ -256,10 +256,18 @@ class GitHub {
   /// رابط APK العام المنشور كأصل في GitHub Release الخاص بتشغيلة البناء.
   Future<String> releaseApkUrl(String o, String r, int runNumber) async {
     final tag = 'build-$runNumber';
-    final release = Map<String, dynamic>.from(await _req(
-      'GET',
-      '/repos/$o/$r/releases/tags/${Uri.encodeComponent(tag)}',
-    ));
+    Map<String, dynamic> release;
+    try {
+      release = Map<String, dynamic>.from(await _req(
+        'GET',
+        '/repos/$o/$r/releases/tags/${Uri.encodeComponent(tag)}',
+      ));
+    } on GhError catch (e) {
+      if (e.code == 404) {
+        throw GhError('لم يُنشر رابط مباشر لهذه التشغيلة. ستتوفر الروابط للتشغيلات الجديدة بعد نشر APK في Release.');
+      }
+      rethrow;
+    }
     final assets = List<dynamic>.from(release['assets'] ?? const []);
     Map<String, dynamic>? apk;
     for (final item in assets) {
