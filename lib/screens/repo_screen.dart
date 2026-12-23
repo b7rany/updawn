@@ -290,6 +290,7 @@ class BuildViewState extends State<BuildView> {
   int _emptyPolls = 0;
   String? dlMsg;
   double? dlProg;
+  bool deletingRuns = false;
   final Set<int> selectedRunIds = <int>{};
 
   String get o => widget.owner;
