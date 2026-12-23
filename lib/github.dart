@@ -318,30 +318,6 @@ class GitHub {
     await _req('DELETE', '/repos/$o/$r/actions/runs/$id');
   }
 
-  /// Deletes every workflow run in the repository, including older pages.
-  Future<int> deleteAllRuns(String o, String r) async {
-    final ids = <int>[];
-    var page = 1;
-    while (true) {
-      final j = await _req('GET', '/repos/$o/$r/actions/runs',
-          q: {'per_page': '100', 'page': '$page'});
-      final items = List<dynamic>.from(j['workflow_runs'] ?? const []);
-      if (items.isEmpty) break;
-      for (final item in items) {
-        final id = (item['id'] as num?)?.toInt();
-        if (id != null) ids.add(id);
-      }
-      if (items.length < 100) break;
-      page++;
-    }
-    var deleted = 0;
-    for (final id in ids) {
-      await deleteRun(o, r, id);
-      deleted++;
-    }
-    return deleted;
-  }
-
   Future<void> dispatch(String o, String r, String branch) async {
     final w = await _req('GET', '/repos/$o/$r/actions/workflows');
     final l = (w['workflows'] as List).where((x) => x['state'] == 'active').toList();
