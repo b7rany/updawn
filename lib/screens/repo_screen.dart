@@ -343,6 +343,25 @@ class BuildViewState extends State<BuildView> {
     if (mounted) setState(() { dlMsg = null; dlProg = null; });
   }
 
+  Future<void> _copyAppLink() async {
+    final run = runs![sel] as Map;
+    final runNumber = (run['run_number'] as num?)?.toInt();
+    if (runNumber == null) {
+      snack(context, 'تعذّر تحديد رقم تشغيلة البناء.');
+      return;
+    }
+    setState(() { dlMsg = 'جارٍ تجهيز رابط التنزيل…'; dlProg = null; });
+    try {
+      final url = await app.gh!.releaseApkUrl(o, r, runNumber);
+      await Clipboard.setData(ClipboardData(text: url));
+      if (mounted) snack(context, 'تم نسخ رابط التنزيل المباشر');
+    } catch (e) {
+      if (mounted) snack(context, '$e');
+    } finally {
+      if (mounted) setState(() { dlMsg = null; dlProg = null; });
+    }
+  }
+
   static String _clean(String s) => s.replaceAll(RegExp(r'(\x1B)?\[[0-9;]{1,8}m'), '');
 
   static final _tsRe = RegExp(r'^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,6})\d*)?Z ');
@@ -533,6 +552,8 @@ class BuildViewState extends State<BuildView> {
               const SizedBox(height: 10),
             ],
             Btn('تنزيل وتثبيت التطبيق', icon: Icons.download, height: 56, onTap: dlMsg == null ? _getApp : null),
+            const SizedBox(height: 10),
+            Btn('نسخ رابط التنزيل', icon: Icons.copy, kind: 2, height: 52, onTap: dlMsg == null ? _copyAppLink : null),
           ]),
         ),
       ],
